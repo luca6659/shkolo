@@ -7,7 +7,7 @@ import { Avatar, EmptyState, PageHeading } from '../components/UI'
 
 export default function ClassPage() {
   const { self, roster, homework, stratum, isAdmin, completedLessons } = useSchool()
-  const { startLesson } = useApp()
+  const { user, startLesson } = useApp()
   const [choice, setChoice] = useState<Stratum>('1')
   const current = isAdmin ? choice : stratum
   const members = roster.filter(p => p.stratum === current)
@@ -16,7 +16,8 @@ export default function ClassPage() {
   return <div className="page-container school-page">
     <PageHeading title="Моя страта" text="Ученики и домашние задания по английскому" />
     {isAdmin && <div className="class-tabs">{strata.map(s => <button key={s} className={s === current ? 'active' : ''} onClick={() => setChoice(s)}>Страта {s}</button>)}</div>}
-    {!current ? <EmptyState title="Ты пока без страты" text="Администратор добавит тебя в группу. Уроки на карте уже доступны." /> : <>
+    {!user?.client ? <EmptyState title="Ты занимаешься на этом устройстве" text="Здесь доступны уроки и тренировки. Группы и домашние задания работают при подключении к школе." /> :
+    !current ? <EmptyState title="Ты пока без страты" text="Администратор добавит тебя в группу. Уроки на карте уже доступны." /> : <>
       <section className="class-header"><div className="class-title"><span className="class-emblem"><Users /></span><div><h2>Страта {current}</h2><p>Учеников в группе · {members.length}</p></div></div></section>
       <section className="profile-section"><h2>Домашние задания</h2>{!tasks.length && <p>Заданий пока нет.</p>}
         {tasks.map(h => <article className="school-row" key={h.id}><div><b>{h.title}</b><small>{lessons.find(l => l.id === h.lesson)?.title} · до {h.due.split('-').reverse().join('.')}</small></div>

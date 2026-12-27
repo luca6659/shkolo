@@ -5,6 +5,7 @@ import { useSchool } from '../SchoolContext'
 import { subjects } from '../data'
 import { useApp } from '../AppContext'
 import { PageHeading, Progress } from '../components/UI'
+import PictureMatch from '../components/PictureMatch'
 
 const icons: Record<string, typeof Languages> = {
   speaking: MessageCircle, listening: Headphones, words: BookOpen,
@@ -27,6 +28,7 @@ export default function SubjectsPage() {
         title="Твой английский"
         text="Не зубри. Говори, слушай и собирай свой English skill set"
       />
+      <PictureMatch />
       <div className="subjects-grid">
         {subjects.map((subject) => {
           const relevantLessons = lessons.filter(l => subject.lessonIds.includes(l.id))

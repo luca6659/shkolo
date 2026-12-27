@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Bell, BookOpen, ChevronDown, Coins, Flame, Gem, Home, Settings, ShoppingBag, Sparkles, Trophy, Users } from 'lucide-react'
-import { AppProvider, useApp } from './AppContext'
-import { SchoolProvider, useSchool } from './SchoolContext'
-import AuthScreen from './components/AuthScreen'
+import { AppProvider } from './AppProvider'
+import { useApp } from './AppContext'
+import { SchoolProvider } from './SchoolProvider'
+import { useSchool } from './SchoolContext'
+import NameScreen from './components/NameScreen'
 import Lesson from './components/Lesson'
 import { Avatar, Modal } from './components/UI'
 import ClassPage from './pages/ClassPage'
@@ -26,10 +28,10 @@ const navigation: { id: PageId; label: string; icon: typeof Home }[] = [
 const pageTitles: Record<PageId, string> = { home: 'Твой English era', subjects: 'Навыки английского', shop: 'Drop shop', leaderboard: 'English league', class: 'Моя страта', profile: 'Твой профиль' }
 
 function Shell() {
-  const { user, authReady, passwordRecovery } = useApp()
-  if (!authReady) return <main className="auth-loading"><div className="auth-spinner" /><p>Подключаемся…</p></main>
-  if (!user || passwordRecovery) return <AuthScreen />
-  return <SchoolProvider id={user.id} key={user.id}><SchoolShell /></SchoolProvider>
+  const { user, ready } = useApp()
+  if (!ready) return <main className="auth-loading"><p>Открываем школо!</p></main>
+  if (!user) return <NameScreen />
+  return <SchoolProvider profile={user} key={user.id}><SchoolShell /></SchoolProvider>
 }
 
 function SchoolShell() {

@@ -3,6 +3,7 @@ import { BookOpen, Check, ChevronRight, Flame, Headphones, Lock, MessageCircle, 
 import { useApp } from '../AppContext'
 import { schoolDate, useSchool } from '../SchoolContext'
 import { Progress } from '../components/UI'
+import PictureMatch from '../components/PictureMatch'
 
 const levels = [
   { id: 1, title: 'Warm-up', icon: Check },
@@ -53,6 +54,8 @@ export default function HomePage() {
           <Play size={20} fill="currentColor" /> {completedLessons.length ? 'Продолжить' : 'Начать'}: {levels[nextLesson - 1].title}
           <span>6 заданий</span>
         </button>
+
+        <PictureMatch />
 
         <div className="learning-path" aria-label="Карта уроков английского">
           <svg className="path-line" viewBox="0 0 500 860" preserveAspectRatio="none" aria-hidden="true"><path d="M250 18 C90 80 95 150 250 210 C405 270 405 345 250 405 C95 465 95 540 250 600 C405 660 405 735 250 842" /></svg>

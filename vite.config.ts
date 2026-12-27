@@ -28,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: undefined,
-        globPatterns: ['**/*.{js,css,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,png,jpg,svg,woff2}'],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
