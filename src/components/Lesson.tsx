@@ -5,6 +5,16 @@ import { useApp } from '../AppContext'
 import { Modal, Progress } from './UI'
 import { lessons } from '../lessons'
 
+function PicturePrompt({ title }: { title: string }) {
+  return title.split(/(“[^”]+”)/).map((part, index) =>
+    index % 2 === 0 ? part : (
+      <span key={index} lang="en" className="inline-block rounded-2xl rounded-bl-sm bg-[var(--green)] px-3 py-1 font-extrabold text-[var(--primitive-ink-900)]">
+        {part}
+      </span>
+    )
+  )
+}
+
 export default function Lesson() {
   const { closeLesson, sound, setPage, activeLessonId } = useApp()
   const { mutate } = useSchool()
@@ -161,8 +171,7 @@ export default function Lesson() {
     <main className="lesson-main">
       <div className="lesson-question" key={index}>
         <span className="lesson-label"><BookOpen size={17} />{question.label}</span>
-        <h1>{question.title}</h1>
-        {question.kind === 'picture' && <div className="conversation-picture" role="img" aria-label="Два друга договариваются о встрече"><div className="chat-avatar">YOU</div><div><span>Wanna hang out later?</span><b>6 PM?</b></div><div className="chat-avatar friend">BFF</div></div>}
+        <h1>{question.kind === 'picture' ? <PicturePrompt title={question.title} /> : question.title}</h1>
         {question.kind === 'audio' && <div className="audio-player"><button className={`audio-button ${speaking ? 'is-speaking' : ''}`} onClick={() => speak()} disabled={!sound}><Volume2 size={35} /><span><b>{sound ? speaking ? 'Playing…' : 'Listen up!' : 'Включи звук в профиле'}</b><small>{sound ? 'Естественный темп · en-US' : 'Для аудио нужен звук'}</small></span><div className="sound-wave" aria-hidden="true">{[1, 2, 3, 4, 5].map((bar) => <i key={bar} />)}</div></button><button className="audio-speed" onClick={() => speak(0.68)} disabled={!sound} aria-label="Прослушать медленно">0.75×<small>медленно</small></button></div>}
         {question.kind === 'input' && <div className="answer-input-wrap"><input className="answer-input" value={input} onChange={(event) => setInput(event.target.value)} disabled={checked} placeholder="Type the word…" aria-label="Твой ответ" autoFocus /><span>{question.hint}</span></div>}
         {(question.kind === 'choice' || question.kind === 'boolean' || question.kind === 'picture' || question.kind === 'audio') && <div className={`answer-options ${question.kind === 'boolean' ? 'boolean-options' : ''}`}>{question.options?.map((option, optionIndex) => <button key={option} className={`${selected === option ? 'selected' : ''} ${checked && option === question.answer ? 'answer-correct' : ''} ${checked && selected === option && !correct ? 'answer-wrong' : ''}`} onClick={() => !checked && setSelected(option)} disabled={checked}><span className="option-marker">{question.kind === 'boolean' ? option === 'Верно' ? <Check size={20} /> : <X size={20} /> : String.fromCharCode(65 + optionIndex)}</span>{option}</button>)}</div>}

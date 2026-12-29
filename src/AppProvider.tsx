@@ -112,7 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value: AppContextValue = {
     user, ready, profiles, chooseName, switchProfile,
     page, setPage, subject, setSubjectId, lessonOpen, activeLessonId,
-    startLesson: (lessonId = 1) => { setActiveLessonId(lessonId); setLessonOpen(true) }, closeLesson: () => setLessonOpen(false),
+    startLesson: (lessonId = 1) => { setToast(null); setActiveLessonId(lessonId); setLessonOpen(true) }, closeLesson: () => setLessonOpen(false),
     dark, setDark, sound, setSound, notifications, setNotifications, parentMode, setParentMode,
     toast, showToast,
   }

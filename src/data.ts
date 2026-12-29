@@ -1,11 +1,11 @@
 import type { ShopItem, Subject } from './types'
 
 export const subjects: Subject[] = [
-  { id: 'speaking', name: 'Speaking', description: 'Говори без пауз и ступора', color: '#8DBD2F', soft: '#EFF9D9', lessonIds: [1,4,6,8] },
+  { id: 'speaking', name: 'Speaking', description: 'Отвечай на вопросы и поддерживай разговор', color: '#8DBD2F', soft: '#EFF9D9', lessonIds: [1,4,6,8] },
   { id: 'listening', name: 'Listening', description: 'Понимай живую речь', color: '#4F9CF9', soft: '#EAF3FF', lessonIds: [3,7] },
-  { id: 'words', name: 'Vocabulary', description: 'Слова, которые реально нужны', color: '#E89534', soft: '#FFF4DE', lessonIds: [2,6] },
-  { id: 'grammar', name: 'Grammar', description: 'Без скучных правил и зубрёжки', color: '#9B7BE8', soft: '#F3EEFF', lessonIds: [1,5] },
-  { id: 'reading', name: 'Reading', description: 'Читай от мемов до историй', color: '#24B6A5', soft: '#E7F8F4', lessonIds: [2,5,8] },
+  { id: 'words', name: 'Vocabulary', description: 'Учи слова для общения и поездок', color: '#E89534', soft: '#FFF4DE', lessonIds: [2,6] },
+  { id: 'grammar', name: 'Grammar', description: 'Строй предложения и вопросы', color: '#9B7BE8', soft: '#F3EEFF', lessonIds: [1,5] },
+  { id: 'reading', name: 'Reading', description: 'Читай фразы и находи их смысл', color: '#24B6A5', soft: '#E7F8F4', lessonIds: [2,5,8] },
   { id: 'pronunciation', name: 'Pronunciation', description: 'Звучи уверенно и естественно', color: '#E56B85', soft: '#FFF0F3', lessonIds: [3,7] },
 ]
 

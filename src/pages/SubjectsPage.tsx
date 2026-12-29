@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Headphones, Languages, MessageCircle, Mic2, Volume2 } from 'lucide-react'
+import { BookOpen, ChevronDown, Headphones, Languages, LockKeyhole, MessageCircle, Mic2, Play, RotateCcw, Volume2 } from 'lucide-react'
 import { lessons } from '../lessons'
 import { useSchool } from '../SchoolContext'
 import { subjects } from '../data'
 import { useApp } from '../AppContext'
 import { PageHeading, Progress } from '../components/UI'
 import PictureMatch from '../components/PictureMatch'
+import Stories from '../components/Stories'
 
 const icons: Record<string, typeof Languages> = {
   speaking: MessageCircle, listening: Headphones, words: BookOpen,
@@ -13,22 +14,18 @@ const icons: Record<string, typeof Languages> = {
 }
 
 export default function SubjectsPage() {
-  const { setSubjectId, setPage } = useApp()
+  const { setSubjectId, subject, startLesson, showToast } = useApp()
   const { completedLessons } = useSchool()
-  const [expanded, setExpanded] = useState('speaking')
-
-  const openSubject = (id: string) => {
-    setSubjectId(id)
-    setPage('home')
-  }
+  const [expanded, setExpanded] = useState(subject.id)
+  const upcoming = lessons.find(lesson => !completedLessons.includes(lesson.id))
 
   return (
     <div className="page-container skills-page">
       <PageHeading
         title="Твой английский"
-        text="Не зубри. Говори, слушай и собирай свой English skill set"
+        text="Выбери навык, чтобы открыть список уроков. Пройденные уроки можно повторить."
       />
-      <PictureMatch />
+      <div className="practice-links"><PictureMatch /><Stories /></div>
       <div className="subjects-grid">
         {subjects.map((subject) => {
           const relevantLessons = lessons.filter(l => subject.lessonIds.includes(l.id))
@@ -47,8 +44,19 @@ export default function SubjectsPage() {
               <div className="subject-meta"><span>Пройдено {done} из {relevantLessons.length}</span><button onClick={() => setExpanded(isExpanded ? '' : subject.id)} aria-expanded={isExpanded}>{isExpanded ? 'Скрыть' : 'Темы'}<ChevronDown size={16} /></button></div>
               {isExpanded && (
                 <div className="topic-list">
-                  {relevantLessons.map(l => <div key={l.id}><b>{l.title}</b><small>{completedLessons.includes(l.id) ? 'Пройдено' : 'Урок ' + l.id}</small></div>)}
-                  <button className="secondary-button" onClick={() => openSubject(subject.id)}>Прокачать навык<ChevronRight size={17} /></button>
+                  {relevantLessons.map(lesson => {
+                    const passed = completedLessons.includes(lesson.id)
+                    const locked = !passed && lesson.id !== upcoming?.id
+                    return <button key={lesson.id} className="topic-lesson" onClick={() => {
+                      if (locked) return showToast('Урок пока закрыт', 'Сначала пройди ' + upcoming?.title)
+                      setSubjectId(subject.id)
+                      startLesson(lesson.id)
+                    }}>
+                      {passed ? <RotateCcw size={16} /> : locked ? <LockKeyhole size={16} /> : <Play size={16} />}
+                      <b lang="en">{lesson.title}</b>
+                      <small>{passed ? 'Повторить' : locked ? 'Закрыто' : 'Начать'}</small>
+                    </button>
+                  })}
                 </div>
               )}
             </article>

@@ -1,20 +1,11 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import { BookOpen, Check, ChevronRight, Flame, Headphones, Lock, MessageCircle, Mic2, Play, Star, Target, Trophy, Zap } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check, ChevronRight, Flame, LockKeyhole, Play, RotateCcw, Users, Zap } from 'lucide-react'
+import { lessons } from '../lessons'
 import { useApp } from '../AppContext'
 import { schoolDate, useSchool } from '../SchoolContext'
 import { Progress } from '../components/UI'
 import PictureMatch from '../components/PictureMatch'
-
-const levels = [
-  { id: 1, title: 'Warm-up', icon: Check },
-  { id: 2, title: 'New words', icon: Check },
-  { id: 3, title: 'Listen up!', icon: Headphones },
-  { id: 4, title: 'Small talk', icon: MessageCircle },
-  { id: 5, title: 'Grammar boost', icon: Star },
-  { id: 6, title: 'Real-life talk', icon: Lock },
-  { id: 7, title: 'Sound natural', icon: Mic2 },
-  { id: 8, title: 'Speaking final', icon: Trophy },
-]
+import Stories from '../components/Stories'
 
 function DraggableSticker({ text, className, onClick }: { text: string; className: string; onClick: () => void }) {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -30,59 +21,106 @@ function DraggableSticker({ text, className, onClick }: { text: string; classNam
   return <button className={`hero-sticker ${className}`} style={{ transform: `translate(${offset.x}px, ${offset.y}px) rotate(var(--sticker-rotate))` }} onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }} onClick={onClick} aria-label={`${text}. Стикер можно перетаскивать`}>{text}</button>
 }
 
-export default function HomePage() {
-  const { startLesson, setPage, subject, showToast } = useApp()
-  const { days, completedLessons, streak, stratum } = useSchool()
-  const today = days.find(d => d.day === schoolDate())
-  const nextLesson = levels.find((level) => !completedLessons.includes(level.id))?.id ?? 8
+function Activity() {
+  const { setPage } = useApp()
+  const { days, streak, stratum } = useSchool()
+  const week = Array.from({ length: 7 }, (_, i) => schoolDate(i - 6))
+  const today = days.find(day => day.day === week[6])
+  const count = today?.lessons ?? 0
+  const xp = today?.xp ?? 0
+  const dayUnit = new Intl.PluralRules('ru').select(streak)
 
-  return (
-    <div className="home-layout">
-      <section className="learning-column">
-        <div className="unit-banner">
-          <div>
-            <button className="unit-back" onClick={() => setPage('subjects')}><BookOpen size={17} /> English · {subject.name}</button>
-            <h1>Small talk,<br />big energy</h1>
-            <p>От «hello» до настоящих диалогов — без зубрёжки</p>
-          </div>
-          <img src="/mascot.svg" alt="Арабский студент в академической шапочке" />
-          <DraggableSticker text="ENGLISH ERA" className="sticker-one" onClick={() => showToast('Твоя English era', 'Сегодня говорим увереннее, чем вчера')} />
+  return <aside className="study-activity">
+    <section className="study-panel">
+      <div className="study-heading">
+        <h2>Моя неделя</h2>
+        <button onClick={() => setPage('profile')} aria-label="Мой прогресс в профиле"><ArrowUpRight size={20} /></button>
+      </div>
+      <div className="study-streak">
+        <span><Flame size={26} strokeWidth={2.4} /></span>
+        <strong>{streak}</strong> {dayUnit === 'one' ? 'день' : dayUnit === 'few' ? 'дня' : 'дней'} подряд
+      </div>
+      <div className="study-week">
+        {week.map(day => {
+          const date = new Date(day + 'T12:00:00Z')
+          const done = days.some(d => d.day === day && d.lessons > 0)
+          return <time key={day} dateTime={day} aria-current={day === week[6] ? 'date' : undefined}
+            aria-label={date.toLocaleDateString('ru', { dateStyle: 'long' }) + (done ? ', есть занятия' : ', без занятий')}>
+            {date.toLocaleDateString('ru', { weekday: 'short' })}
+            <span className={done ? 'studied' : ''}>{done ? <Check size={16} /> : date.getUTCDate()}</span>
+          </time>
+        })}
+      </div>
+    </section>
+
+    <section className="study-panel">
+      <h2>Цели на сегодня</h2>
+      <div className="study-goal"><BookOpen size={19} />Уроки <b>{count} / 3</b></div>
+      <Progress value={Math.min(count, 3) * 100 / 3} />
+      <div className="study-goal"><Zap size={19} />Опыт <b>{xp} / 40 XP</b></div>
+      <Progress value={Math.min(xp, 40) * 2.5} color="yellow" />
+    </section>
+
+    <button className="study-group" onClick={() => setPage('class')}>
+      <span><Users size={23} /></span>
+      <span><b>{stratum ? 'Страта ' + stratum : 'Моя страта'}</b><small>Группа и задания</small></span>
+      <ChevronRight size={20} />
+    </button>
+  </aside>
+}
+
+export default function HomePage() {
+  const { startLesson, setPage, showToast } = useApp()
+  const { completedLessons } = useSchool()
+  const upcoming = lessons.find(lesson => !completedLessons.includes(lesson.id))
+  const next = upcoming ?? lessons[lessons.length - 1]
+  const done = lessons.filter(lesson => completedLessons.includes(lesson.id)).length
+
+  return <div className="study-layout">
+    <section className="study-main">
+      <div className="study-hero">
+        <div className="study-hero-copy">
+          <button className="study-kicker" onClick={() => setPage('subjects')}>
+            English <ChevronRight size={14} /> Урок {next.id} из {lessons.length}
+          </button>
+          <h1 lang="en">{next.title}</h1>
+          <p>{next.subtitle}</p>
+          <button className="primary-button study-start" onClick={() => startLesson(next.id)}>
+            {upcoming ? <Play size={17} fill="currentColor" /> : <RotateCcw size={17} />}
+            {!upcoming ? 'Повторить урок' : done ? 'Продолжить' : 'Начать урок'}
+          </button>
+        </div>
+        <div className="study-mascot">
+          <img src="/mascot.svg" alt="" />
           <DraggableSticker text="SPEAK UP!" className="sticker-two" onClick={() => showToast('Speak up!', 'Громче, смелее и без страха ошибиться')} />
         </div>
-
-        <button className="primary-button continue-button" onClick={() => startLesson(nextLesson)}>
-          <Play size={20} fill="currentColor" /> {completedLessons.length ? 'Продолжить' : 'Начать'}: {levels[nextLesson - 1].title}
-          <span>6 заданий</span>
-        </button>
-
-        <PictureMatch />
-
-        <div className="learning-path" aria-label="Карта уроков английского">
-          <svg className="path-line" viewBox="0 0 500 860" preserveAspectRatio="none" aria-hidden="true"><path d="M250 18 C90 80 95 150 250 210 C405 270 405 345 250 405 C95 465 95 540 250 600 C405 660 405 735 250 842" /></svg>
-          {levels.map((level, index) => {
-            const Icon = level.icon
-            const status = completedLessons.includes(level.id) ? 'done' : level.id === nextLesson ? 'current' : level.id > nextLesson ? 'locked' : 'open'
-            return <div className={`level-row level-position-${index % 4}`} key={level.id}>
-              <button className={`level-node level-${status}`} aria-label={`${level.title}: ${status === 'locked' ? 'закрыто' : status === 'done' ? 'пройдено' : 'доступно'}`} onClick={() => status === 'locked' ? showToast('Пока locked', 'Сначала пройди предыдущие уровни') : startLesson(level.id)}>
-                <Icon size={status === 'current' ? 30 : 26} strokeWidth={2.7} />
-                {status === 'current' && <span className="level-pulse" />}
-              </button>
-              <div className="level-caption"><strong>{level.title}</strong><span>{status === 'done' ? 'Пройдено · 6 заданий' : status === 'current' ? 'Сейчас · 6 заданий' : status === 'locked' ? 'Пройди предыдущий урок' : '6 заданий'}</span></div>
-            </div>
-          })}
+      </div>
+      <div className="practice-links"><PictureMatch /><Stories /></div>
+      <section className="course-map" aria-label="Карта уроков английского">
+        <div className="study-heading">
+          <h2>Карта уроков</h2>
+          <span>Пройдено {done} из {lessons.length}</span>
         </div>
+        <Progress value={100 * done / lessons.length} />
+        <ol>
+          {lessons.map(lesson => {
+            const passed = completedLessons.includes(lesson.id)
+            const current = lesson.id === upcoming?.id
+            const locked = !passed && !current
+            return <li key={lesson.id}>
+              <button data-state={passed ? 'passed' : current ? 'current' : 'locked'}
+                aria-current={current ? 'step' : undefined}
+                aria-label={lesson.title + (passed ? ', пройдено, повторить' : current ? ', доступно' : ', закрыто')}
+                onClick={() => locked ? showToast('Урок пока закрыт', 'Сначала пройди ' + next.title) : startLesson(lesson.id)}>
+                <span className="course-number">{passed ? <Check size={21} /> : lesson.id}</span>
+                <span><b lang="en">{lesson.title}</b><small>{lesson.subtitle}</small></span>
+                {locked ? <LockKeyhole size={18} /> : passed ? <RotateCcw size={18} /> : <Play size={18} fill="currentColor" />}
+              </button>
+            </li>
+          })}
+        </ol>
       </section>
-
-      <aside className="home-sidebar">
-        <section className="side-block streak-block">
-          <div className="side-title"><span><Flame size={21} /> Твой вайб</span><button onClick={() => setPage('profile')}>Всё</button></div>
-          <div className="streak-summary"><strong>{streak}</strong><div><b>дней подряд</b><span>Серия занятий</span></div></div>
-          <div className="week-days">{Array.from({length:7}, (_,i) => schoolDate(i-6)).map(day => <div key={day}><span className={days.some(d => d.day === day) ? 'day-done' : ''}>{new Date(day+'T12:00:00Z').toLocaleDateString('ru',{weekday:'short'})}</span><small>{day === schoolDate() ? 'сегодня' : ''}</small></div>)}</div>
-        </section>
-        <section className="side-block daily-goal"><div className="side-title"><span><Target size={21}/>Цель на день</span><b>{Math.min(today?.lessons ?? 0,3)} / 3</b></div><Progress value={Math.min(today?.lessons ?? 0,3)*100/3}/><p>Пройди три урока за день</p></section>
-        <section className="side-block quest-block"><div className="side-title"><span><Zap size={21}/>Квест на сегодня</span></div><div className="quest-item"><span className="quest-icon"><Star size={20}/></span><div><b>Заработай 40 XP</b><Progress value={Math.min(today?.xp ?? 0,40)*2.5} color="yellow"/><small>{Math.min(today?.xp ?? 0,40)} / 40 XP</small></div></div></section>
-        <button className="battle-promo" onClick={() => setPage('class')}><span className="battle-promo-icon"><BookOpen size={26}/></span><span><b>{stratum ? 'Страта '+stratum : 'Моя страта'}</b><small>Ученики и задания</small></span><ChevronRight size={20}/></button>
-      </aside>
-    </div>
-  )
+    </section>
+    <Activity />
+  </div>
 }

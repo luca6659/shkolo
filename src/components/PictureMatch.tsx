@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronRight, RotateCcw, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, BookOpen, Check, ChevronRight, RotateCcw, X } from 'lucide-react'
 import { pictureRounds, type PictureCard } from '../pictureMatch'
 import { Progress } from './UI'
 import './PictureMatch.css'
 
-const total = pictureRounds.flat().length
+const cards = pictureRounds.flat()
+const total = cards.length
+const pairLabel = ({ one: 'пара', few: 'пары', many: 'пар' } as Record<string, string>)[new Intl.PluralRules('ru').select(total)]
 const colours = ['#268567', '#9962cf', '#cf7614']
 
 function Picture({ card }: { card: PictureCard }) {
@@ -30,6 +32,22 @@ type Selection = { side: 'picture' | 'text'; card: PictureCard }
 type RoundProps = { cards: PictureCard[]; last: boolean; onContinue: (mistakes: number) => void }
 
 function Round({ cards, last, onContinue }: RoundProps) {
+  const grid = useRef<HTMLDivElement>(null)
+  const [centres, setCentres] = useState<number[]>([])
+  // Long captions wrap differently on each screen. Connect the actual row centres.
+  useLayoutEffect(() => {
+    const board = grid.current!
+    const photos = [...board.querySelectorAll<HTMLButtonElement>('.match-picture')]
+    const measure = () => {
+      if (board.offsetHeight) {
+        setCentres(photos.map(photo => 100 * (photo.offsetTop + photo.offsetHeight / 2) / board.offsetHeight))
+      }
+    }
+    const observer = new ResizeObserver(measure)
+    photos.forEach(photo => observer.observe(photo))
+    observer.observe(board)
+    return () => observer.disconnect()
+  }, [])
   const [pictures] = useState(() => shuffle(cards))
   const [texts] = useState(() => {
     const order = shuffle(cards)
@@ -97,14 +115,14 @@ function Round({ cards, last, onContinue }: RoundProps) {
   }
 
   return <>
-    <div className="match-grid">
+    <div className="match-grid" ref={grid}>
       {pictures.map((card, i) => renderCard(card, 'picture', i))}
-      <svg className="match-links" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="match-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {pictures.map((card, i) => {
           const partner = pairs.get(card)
-          if (!partner) return null
-          const y1 = 50 + i * 100
-          const y2 = 50 + texts.indexOf(partner) * 100
+          if (!partner || !centres.length) return null
+          const y1 = centres[i]
+          const y2 = centres[texts.indexOf(partner)]
           return <path key={card.word} d={`M 0 ${y1} C 50 ${y1} 50 ${y2} 100 ${y2}`}
             fill="none" stroke={checked && card !== partner ? '#bc3f43' : colours[i]}
             strokeWidth="3" vectorEffect="non-scaling-stroke" />
@@ -122,8 +140,29 @@ function Round({ cards, last, onContinue }: RoundProps) {
   </>
 }
 
-function Practice({ onClose }: { onClose: () => void }) {
+function Captions() {
+  const [original, setOriginal] = useState(true)
+  return <section className="match-captions">
+    <h1 id="match-title" tabIndex={-1}>Тексты к картинкам</h1>
+    <div className="caption-switch" role="group" aria-label="Версия текста">
+      <button aria-pressed={original} onClick={() => setOriginal(true)}>Оригиналы</button>
+      <button aria-pressed={!original} onClick={() => setOriginal(false)}>В тренировке</button>
+    </div>
+    <p>{original ? 'Сохранили авторское написание. В текстах встречаются ошибки.' : 'Для тренировки исправили английский и убрали прямые подсказки.'}</p>
+    {cards.map(card => <article key={card.word}>
+      <Picture card={card} />
+      <div><h2><span lang="en">{card.word}</span> · {card.alt}</h2>
+        <p lang="en">{original ? card.original ?? card.description : card.description}</p>
+      </div>
+    </article>)}
+  </section>
+}
+
+type Mode = 'practice' | 'captions'
+
+function Practice({ initialMode, onClose }: { initialMode: Mode; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [mode, setMode] = useState(initialMode)
   const [round, setRound] = useState(0)
   const [errors, setErrors] = useState(0)
   const finished = round === pictureRounds.length
@@ -142,21 +181,24 @@ function Practice({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     dialog.current?.scrollTo(0, 0)
     dialog.current?.querySelector('h1')?.focus({ preventScroll: true })
-  }, [round])
+  }, [round, mode])
 
-  return <dialog ref={dialog} className="match-dialog" aria-labelledby="match-title" onCancel={onClose}>
+  return <dialog ref={dialog} className="match-dialog" data-view={mode} aria-labelledby="match-title" onCancel={onClose}>
     <header className="lesson-header">
-      <button className="icon-button" onClick={onClose} aria-label="Закрыть тренировку"><X /></button>
-      <div className="lesson-progress">
+      <button className="icon-button" onClick={onClose} aria-label="Закрыть"><X /></button>
+      {mode === 'captions' ? <button className="text-button" onClick={() => setMode('practice')}>
+        {finished ? 'К результату' : 'К тренировке'} <ArrowRight size={18} />
+      </button> : <div className="lesson-progress">
         <Progress value={round * 100 / pictureRounds.length} />
         <span>Раунд {Math.min(round + 1, pictureRounds.length)} / {pictureRounds.length}</span>
-      </div>
+      </div>}
     </header>
-    {finished ? <section className="match-results">
+    {mode === 'captions' ? <Captions /> : finished ? <section className="match-results">
       <img src="/mascot.svg" alt="" />
       <h1 id="match-title" tabIndex={-1}>Все пары собраны!</h1>
       <p>С первой попытки <strong>{total - errors} из {total}</strong></p>
       <button className="primary-button" onClick={onClose}>Готово <Check size={18} /></button>
+      <button className="text-button" onClick={() => setMode('captions')}><BookOpen size={17} /> Тексты к картинкам</button>
       <button className="text-button" onClick={() => { setRound(0); setErrors(0) }}><RotateCcw size={17} /> Ещё раз</button>
     </section> : <section className="match-round">
       <h1 id="match-title" tabIndex={-1}>Найди пары</h1>
@@ -168,13 +210,14 @@ function Practice({ onClose }: { onClose: () => void }) {
 }
 
 export default function PictureMatch() {
-  const [open, setOpen] = useState(false)
-  return <>
-    <button className="match-launch" onClick={() => setOpen(true)}>
+  const [mode, setMode] = useState<Mode | null>(null)
+  return <section className="match-entry" aria-label="Тренировка по картинкам">
+    <button className="match-launch" onClick={() => setMode('practice')}>
       <span className="match-preview"><Picture card={pictureRounds[1][0]} /><Picture card={pictureRounds[0][0]} /></span>
-      <span><b>Найди пары</b><small>Картинки и описания · {total} пары</small></span>
-      <ChevronRight />
+      <span><b>Найди пары</b><small>{pictureRounds.length} раундов · {total} {pairLabel}</small></span>
+      <span className="match-arrow"><ChevronRight /></span>
     </button>
-    {open && <Practice onClose={() => setOpen(false)} />}
-  </>
+    <button className="caption-link" onClick={() => setMode('captions')}><BookOpen size={18} />Тексты к картинкам<ChevronRight size={16} /></button>
+    {mode && <Practice initialMode={mode} onClose={() => setMode(null)} />}
+  </section>
 }
